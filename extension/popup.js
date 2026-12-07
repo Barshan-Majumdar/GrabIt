@@ -74,11 +74,12 @@
 
   function createLiquidSpring(thumb) {
     let x = 0, w = 0, vx = 0, vw = 0, tx = 0, tw = 0, rafId = null, lastTs = 0, initialized = false;
-    const stiffness = 320, damping = 24;
+    const stiffness = 145, damping = 15.5;
 
-    function apply(stretchX = 1, squishY = 1) {
+    function apply(stretchX = 1, squishY = 1, moving = false) {
       thumb.style.width = `${Math.max(0, w).toFixed(2)}px`;
       thumb.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${stretchX.toFixed(4)}, ${squishY.toFixed(4)})`;
+      thumb.classList.toggle("is-gliding", moving);
     }
 
     function tick(ts) {
@@ -88,11 +89,11 @@
       vw += ((tw - w) * stiffness - vw * damping) * dt;
       x += vx * dt;
       w += vw * dt;
-      const sr = Math.min(0.14, Math.abs(vx) * 0.0003);
-      if (Math.abs(tx - x) < 0.15 && Math.abs(vx) < 0.5 && Math.abs(tw - w) < 0.15 && Math.abs(vw) < 0.5) {
-        x = tx; w = tw; vx = 0; vw = 0; apply(1, 1); rafId = null; return;
+      const sr = Math.min(0.18, Math.abs(vx) * 0.00045);
+      if (Math.abs(tx - x) < 0.12 && Math.abs(vx) < 0.4 && Math.abs(tw - w) < 0.12 && Math.abs(vw) < 0.4) {
+        x = tx; w = tw; vx = 0; vw = 0; apply(1, 1, false); rafId = null; return;
       }
-      apply(1 + sr, 1 - sr * 0.35);
+      apply(1 + sr, 1 - sr * 0.25, true);
       rafId = requestAnimationFrame(tick);
     }
 

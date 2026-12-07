@@ -100,12 +100,13 @@
     let lastTs = 0;
     let initialized = false;
 
-    const stiffness = 320;
-    const damping = 24;
+    const stiffness = 145;
+    const damping = 15.5;
 
-    function apply(stretchX = 1, squishY = 1) {
+    function apply(stretchX = 1, squishY = 1, moving = false) {
       thumb.style.width = `${Math.max(0, w).toFixed(2)}px`;
       thumb.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${stretchX.toFixed(4)}, ${squishY.toFixed(4)})`;
+      thumb.classList.toggle("is-gliding", moving);
     }
 
     function tick(ts) {
@@ -120,27 +121,27 @@
       w += vw * dt;
 
       // Liquid droplet elongation proportional to horizontal velocity
-      const speedRatio = Math.min(0.14, Math.abs(vx) * 0.00028);
+      const speedRatio = Math.min(0.18, Math.abs(vx) * 0.00045);
       const stretchX = 1 + speedRatio;
-      const squishY = 1 - speedRatio * 0.35;
+      const squishY = 1 - speedRatio * 0.25;
 
       const settled =
-        Math.abs(tx - x) < 0.15 &&
-        Math.abs(vx) < 0.5 &&
-        Math.abs(tw - w) < 0.15 &&
-        Math.abs(vw) < 0.5;
+        Math.abs(tx - x) < 0.12 &&
+        Math.abs(vx) < 0.4 &&
+        Math.abs(tw - w) < 0.12 &&
+        Math.abs(vw) < 0.4;
 
       if (settled) {
         x = tx;
         w = tw;
         vx = 0;
         vw = 0;
-        apply(1, 1);
+        apply(1, 1, false);
         rafId = null;
         return;
       }
 
-      apply(stretchX, squishY);
+      apply(stretchX, squishY, true);
       rafId = requestAnimationFrame(tick);
     }
 
@@ -148,7 +149,7 @@
       if (!thumb || !btn || btn.offsetWidth === 0) return;
       tx = btn.offsetLeft;
       tw = btn.offsetWidth;
-      if (!initialized || instant || reducedMotion.matches) {
+      if (!initialized || instant) {
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
         x = tx;
