@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=lg3" />
+  <link rel="stylesheet" href="/static/styles.css?v=lg4" />
 </head>
 <body>
   <!-- Warm Pearl & Soft Sage Ambient Backdrop (Fixed, GPU-safe) -->
@@ -41,8 +41,10 @@
     </header>
 
     <main class="main-stage">
-      <!-- WIDE TWO-COLUMN DOWNLOADER -->
-      <section id="view-home" class="two-col-layout view-section enter-up">
+      <div id="pages-viewport" class="pages-viewport no-anim">
+        <div id="pages-track" class="pages-track no-anim">
+          <!-- WIDE TWO-COLUMN DOWNLOADER -->
+          <section id="view-home" class="page-slide two-col-layout enter-up">
         <!-- LEFT COLUMN: DOWNLOADER CONTROLS -->
         <div class="glass-card deck-card">
           <div class="accent-rim" aria-hidden="true"></div>
@@ -206,26 +208,30 @@
       </section>
 
       <!-- FULL HISTORY VIEW -->
-      <section id="view-history" class="glass-card history-full-card view-section hidden">
-        <div class="accent-rim" aria-hidden="true"></div>
-        <div class="history-full-body">
-        <div class="history-full-head">
-          <div>
-            <h1>Download History</h1>
-            <p class="lead">Your last 20 items stored locally in this browser.</p>
+      <section id="view-history" class="page-slide" inert>
+        <div class="glass-card history-full-card">
+          <div class="accent-rim" aria-hidden="true"></div>
+          <div class="history-full-body">
+            <div class="history-full-head">
+              <div>
+                <h1>Download History</h1>
+                <p class="lead">Your last 20 items stored locally in this browser.</p>
+              </div>
+              <div class="history-btns">
+                <button id="clear-history-btn" class="soft-btn soft-btn-danger" type="button">Clear all</button>
+                <button id="refresh-history-btn" class="soft-btn" type="button">Refresh</button>
+              </div>
+            </div>
+            <div id="history-error" class="alert-box alert-error hidden"></div>
+            <div id="history-list" class="history-rows"></div>
           </div>
-          <div class="history-btns">
-            <button id="clear-history-btn" class="soft-btn soft-btn-danger" type="button">Clear all</button>
-            <button id="refresh-history-btn" class="soft-btn" type="button">Refresh</button>
-          </div>
-        </div>
-        <div id="history-error" class="alert-box alert-error hidden"></div>
-        <div id="history-list" class="history-rows"></div>
         </div>
       </section>
+        </div>
+      </div>
     </main>
   </div>
 
-  <script src="/static/app.js?v=lg3"></script>
+  <script src="/static/app.js?v=lg4"></script>
 </body>
 </html>

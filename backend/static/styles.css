@@ -119,8 +119,44 @@ svg {
   animation: riseIn 420ms var(--ease) both;
 }
 
-.view-section:not(.hidden) {
-  animation: riseIn 300ms var(--ease) both;
+/* Sliding Pages Viewport (Downloader <-> History) */
+.pages-viewport {
+  overflow: hidden;
+  width: 100%;
+  transition: height 420ms var(--ease);
+  will-change: height;
+}
+
+.pages-viewport.no-anim,
+.pages-track.no-anim {
+  transition: none !important;
+}
+
+.pages-track {
+  display: flex;
+  align-items: flex-start;
+  width: 200%;
+  transform: translate3d(0, 0, 0);
+  transition: transform 460ms var(--ease);
+  will-change: transform;
+}
+
+.pages-track.is-history {
+  transform: translate3d(-50%, 0, 0);
+}
+
+.page-slide {
+  width: 50%;
+  flex: 0 0 50%;
+  min-width: 0;
+  padding: 2px 4px 36px;
+  transition: opacity 320ms var(--ease);
+}
+
+.pages-track:not(.is-history) #view-history,
+.pages-track.is-history #view-home {
+  opacity: 0.14;
+  pointer-events: none;
 }
 
 /* Mobile-First Base Shell (320px+) */

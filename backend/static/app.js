@@ -3,6 +3,7 @@
   const STORAGE_HISTORY = "GrabIt_history";
 
   const state = {
+    currentView: "home",
     mediaType: "video",
     quality: "best",
     audioFormat: "mp3",
@@ -19,6 +20,8 @@
     navThumb: document.getElementById("nav-thumb"),
     historyCount: document.getElementById("history-count"),
 
+    pagesViewport: document.getElementById("pages-viewport"),
+    pagesTrack: document.getElementById("pages-track"),
     viewHome: document.getElementById("view-home"),
     viewHistory: document.getElementById("view-history"),
 
@@ -369,20 +372,51 @@
     return data;
   }
 
+  function syncPagesHeight(activePage, instant = false) {
+    if (!els.pagesViewport || !activePage) return;
+    const targetH = activePage.offsetHeight;
+    if (targetH <= 0) return;
+    if (instant) {
+      els.pagesViewport.classList.add("no-anim");
+      els.pagesTrack.classList.add("no-anim");
+    }
+    els.pagesViewport.style.height = `${targetH}px`;
+    if (instant) {
+      els.pagesViewport.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        els.pagesViewport.classList.remove("no-anim");
+        els.pagesTrack.classList.remove("no-anim");
+      });
+    }
+  }
+
   function switchView(name) {
-    [els.viewHome, els.viewHistory].forEach(hide);
+    state.currentView = name;
     els.navBtns.forEach((b) => b.classList.toggle("active", b.dataset.view === name));
     syncNavThumb();
+
     if (name === "home") {
-      show(els.viewHome);
+      els.pagesTrack.classList.remove("is-history");
+      els.viewHome.removeAttribute("inert");
+      els.viewHistory.setAttribute("inert", "");
       renderQuickHistory();
       const activeType = state.hasVideo ? state.mediaType : "audio";
       syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
-      syncAllThumbs(true);
+      syncModeThumb(true);
+      syncQualityThumb(true);
+      syncAudioThumbs(true);
+      syncPagesHeight(els.viewHome);
     }
     if (name === "history") {
-      show(els.viewHistory);
-      loadHistory();
+      els.pagesTrack.classList.add("is-history");
+      els.viewHistory.removeAttribute("inert");
+      els.viewHome.setAttribute("inert", "");
+      loadHistory().then(() => {
+        if (state.currentView === "history") {
+          syncPagesHeight(els.viewHistory);
+        }
+      });
+      syncPagesHeight(els.viewHistory);
     }
   }
 
@@ -844,7 +878,22 @@
     loadHistory();
   });
 
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => {
+      const activePage = state.currentView === "history" ? els.viewHistory : els.viewHome;
+      syncPagesHeight(activePage);
+      const activeType = state.hasVideo ? state.mediaType : "audio";
+      syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
+    });
+    ro.observe(els.viewHome);
+    ro.observe(els.viewHistory);
+    ro.observe(els.videoOptions);
+    ro.observe(els.audioOptions);
+  }
+
   window.addEventListener("resize", () => {
+    const activePage = state.currentView === "history" ? els.viewHistory : els.viewHome;
+    syncPagesHeight(activePage, true);
     const activeType = state.hasVideo ? state.mediaType : "audio";
     syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
     syncAllThumbs(true);
@@ -852,6 +901,8 @@
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
+      const activePage = state.currentView === "history" ? els.viewHistory : els.viewHome;
+      syncPagesHeight(activePage, true);
       const activeType = state.hasVideo ? state.mediaType : "audio";
       syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
       syncAllThumbs(true);
@@ -859,4 +910,5 @@
   }
 
   loadPrefs();
+  syncPagesHeight(els.viewHome, true);
 })();
