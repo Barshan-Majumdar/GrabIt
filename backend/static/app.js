@@ -29,6 +29,9 @@
     videoOptions: document.getElementById("video-options"),
     audioOptions: document.getElementById("audio-options"),
     qualityHint: document.getElementById("quality-hint"),
+    qualityThumb: document.getElementById("quality-thumb"),
+    formatThumb: document.getElementById("format-thumb"),
+    bitrateThumb: document.getElementById("bitrate-thumb"),
     qualityPills: document.querySelectorAll("#video-quality-pills .q-tile"),
     formatPills: document.querySelectorAll("#audio-format-pills .q-tile"),
     bitratePills: document.querySelectorAll("#audio-bitrate-pills .q-tile"),
@@ -91,11 +94,17 @@
 
   function createLiquidSpring(thumb) {
     let x = 0;
+    let y = 0;
     let w = 0;
+    let h = 0;
     let vx = 0;
+    let vy = 0;
     let vw = 0;
+    let vh = 0;
     let tx = 0;
+    let ty = 0;
     let tw = 0;
+    let th = 0;
     let rafId = null;
     let lastTs = 0;
     let initialized = false;
@@ -105,7 +114,8 @@
 
     function apply(stretchX = 1, squishY = 1, moving = false) {
       thumb.style.width = `${Math.max(0, w).toFixed(2)}px`;
-      thumb.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale(${stretchX.toFixed(4)}, ${squishY.toFixed(4)})`;
+      thumb.style.height = `${Math.max(0, h).toFixed(2)}px`;
+      thumb.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${stretchX.toFixed(4)}, ${squishY.toFixed(4)})`;
       thumb.classList.toggle("is-gliding", moving);
     }
 
@@ -113,14 +123,16 @@
       const dt = Math.min(0.032, Math.max(0.004, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      const ax = (tx - x) * stiffness - vx * damping;
-      const aw = (tw - w) * stiffness - vw * damping;
-      vx += ax * dt;
-      vw += aw * dt;
-      x += vx * dt;
-      w += vw * dt;
+      vx += ((tx - x) * stiffness - vx * damping) * dt;
+      vy += ((ty - y) * stiffness - vy * damping) * dt;
+      vw += ((tw - w) * stiffness - vw * damping) * dt;
+      vh += ((th - h) * stiffness - vh * damping) * dt;
 
-      // Liquid droplet elongation proportional to horizontal velocity
+      x += vx * dt;
+      y += vy * dt;
+      w += vw * dt;
+      h += vh * dt;
+
       const speedRatio = Math.min(0.18, Math.abs(vx) * 0.00045);
       const stretchX = 1 + speedRatio;
       const squishY = 1 - speedRatio * 0.25;
@@ -128,14 +140,22 @@
       const settled =
         Math.abs(tx - x) < 0.12 &&
         Math.abs(vx) < 0.4 &&
+        Math.abs(ty - y) < 0.12 &&
+        Math.abs(vy) < 0.4 &&
         Math.abs(tw - w) < 0.12 &&
-        Math.abs(vw) < 0.4;
+        Math.abs(vw) < 0.4 &&
+        Math.abs(th - h) < 0.12 &&
+        Math.abs(vh) < 0.4;
 
       if (settled) {
         x = tx;
+        y = ty;
         w = tw;
+        h = th;
         vx = 0;
+        vy = 0;
         vw = 0;
+        vh = 0;
         apply(1, 1, false);
         rafId = null;
         return;
@@ -146,18 +166,24 @@
     }
 
     return function moveTo(btn, instant = false) {
-      if (!thumb || !btn || btn.offsetWidth === 0) return;
+      if (!thumb || !btn || btn.offsetWidth === 0 || btn.offsetHeight === 0) return;
       tx = btn.offsetLeft;
+      ty = btn.offsetTop;
       tw = btn.offsetWidth;
+      th = btn.offsetHeight;
       if (!initialized || instant) {
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
         x = tx;
+        y = ty;
         w = tw;
+        h = th;
         vx = 0;
+        vy = 0;
         vw = 0;
+        vh = 0;
         initialized = true;
-        apply(1, 1);
+        apply(1, 1, false);
         return;
       }
       if (!rafId) {
@@ -169,6 +195,9 @@
 
   const moveNavThumb = createLiquidSpring(els.navThumb);
   const moveModeThumb = createLiquidSpring(els.modeThumb);
+  const moveQualityThumb = createLiquidSpring(els.qualityThumb);
+  const moveFormatThumb = createLiquidSpring(els.formatThumb);
+  const moveBitrateThumb = createLiquidSpring(els.bitrateThumb);
 
   function syncNavThumb(instant = false) {
     const activeNav = document.querySelector("#main-nav .nav-btn.active");
@@ -179,6 +208,25 @@
     const type = state.hasVideo ? state.mediaType : "audio";
     const activeMode = type === "video" ? els.modeVideoBtn : els.modeAudioBtn;
     moveModeThumb(activeMode, instant);
+  }
+
+  function syncQualityThumb(instant = false) {
+    const active = document.querySelector("#video-quality-pills .q-tile.active");
+    moveQualityThumb(active, instant);
+  }
+
+  function syncAudioThumbs(instant = false) {
+    const activeFmt = document.querySelector("#audio-format-pills .q-tile.active");
+    const activeBit = document.querySelector("#audio-bitrate-pills .q-tile.active");
+    moveFormatThumb(activeFmt, instant);
+    moveBitrateThumb(activeBit, instant);
+  }
+
+  function syncAllThumbs(instant = false) {
+    syncNavThumb(instant);
+    syncModeThumb(instant);
+    syncQualityThumb(instant);
+    syncAudioThumbs(instant);
   }
 
   function loadPrefs() {
@@ -193,7 +241,7 @@
     } catch {
       // ignore malformed storage
     }
-    syncOptionPills();
+    syncOptionPills(true);
     applyMediaTypeUI(true);
     renderQuickHistory();
     syncNavThumb(true);
@@ -211,7 +259,7 @@
     );
   }
 
-  function syncOptionPills() {
+  function syncOptionPills(instant = false) {
     els.qualityPills.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.quality === state.quality);
     });
@@ -222,6 +270,8 @@
       btn.classList.toggle("active", Number(btn.dataset.bitrate) === state.bitrate);
     });
     updateCtaLabel();
+    syncQualityThumb(instant);
+    syncAudioThumbs(instant);
   }
 
   function updateCtaLabel() {
@@ -249,11 +299,13 @@
       els.modeAudioBtn.classList.remove("active");
       show(els.videoOptions);
       hide(els.audioOptions);
+      syncQualityThumb(true);
     } else {
       els.modeAudioBtn.classList.add("active");
       els.modeVideoBtn.classList.remove("active");
       hide(els.videoOptions);
       show(els.audioOptions);
+      syncAudioThumbs(true);
     }
     updateCtaLabel();
     syncModeThumb(instant);
@@ -287,6 +339,8 @@
       show(els.viewHome);
       renderQuickHistory();
       syncModeThumb(true);
+      syncQualityThumb(true);
+      syncAudioThumbs(true);
     }
     if (name === "history") {
       show(els.viewHistory);
@@ -753,14 +807,12 @@
   });
 
   window.addEventListener("resize", () => {
-    syncNavThumb(true);
-    syncModeThumb(true);
+    syncAllThumbs(true);
   });
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      syncNavThumb(true);
-      syncModeThumb(true);
+      syncAllThumbs(true);
     });
   }
 
