@@ -23,6 +23,7 @@
     previewTitle: document.getElementById("preview-title"),
     previewSub: document.getElementById("preview-sub"),
 
+    optionsTrack: document.getElementById("popup-options-track"),
     videoControls: document.getElementById("video-controls"),
     audioControls: document.getElementById("audio-controls"),
     videoQuality: document.getElementById("video-quality"),
@@ -130,13 +131,15 @@
     if (active === "video") {
       els.modeVideo.classList.add("active");
       els.modeAudio.classList.remove("active");
-      show(els.videoControls);
-      hide(els.audioControls);
+      els.optionsTrack.classList.remove("is-audio");
+      els.videoControls.removeAttribute("inert");
+      els.audioControls.setAttribute("inert", "");
     } else {
       els.modeAudio.classList.add("active");
       els.modeVideo.classList.remove("active");
-      hide(els.videoControls);
-      show(els.audioControls);
+      els.optionsTrack.classList.add("is-audio");
+      els.audioControls.removeAttribute("inert");
+      els.videoControls.setAttribute("inert", "");
     }
     syncPopupModeThumb(instant);
   }

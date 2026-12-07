@@ -28,6 +28,8 @@
     audioOnlyBadge: document.getElementById("audio-only-badge"),
     videoOptions: document.getElementById("video-options"),
     audioOptions: document.getElementById("audio-options"),
+    optionsViewport: document.getElementById("options-viewport"),
+    optionsTrack: document.getElementById("options-track"),
     qualityHint: document.getElementById("quality-hint"),
     qualityThumb: document.getElementById("quality-thumb"),
     formatThumb: document.getElementById("format-thumb"),
@@ -274,18 +276,50 @@
     syncAudioThumbs(instant);
   }
 
-  function updateCtaLabel() {
+  let lastModeRendered = null;
+
+  function updateCtaLabel(direction = null) {
     const active = state.hasVideo ? state.mediaType : "audio";
-    if (active === "video") {
-      const qLabel = state.quality === "best" ? "Best MP4" : `${state.quality} MP4`;
-      els.downloadBtnLabel.textContent = `Download ${qLabel}`;
-    } else {
-      els.downloadBtnLabel.textContent = `Extract ${state.audioFormat.toUpperCase()} · ${state.bitrate}k`;
+    const nextText =
+      active === "video"
+        ? `Download ${state.quality === "best" ? "Best MP4" : `${state.quality} MP4`}`
+        : `Extract ${state.audioFormat.toUpperCase()} · ${state.bitrate}k`;
+
+    if (els.downloadBtnLabel.textContent !== nextText) {
+      els.downloadBtnLabel.textContent = nextText;
+      if (direction) {
+        els.downloadBtnLabel.classList.remove("slide-from-right", "slide-from-left");
+        els.downloadBtnLabel.getBoundingClientRect();
+        els.downloadBtnLabel.classList.add(
+          direction === "audio" ? "slide-from-right" : "slide-from-left"
+        );
+      }
+    }
+  }
+
+  function syncOptionsHeight(activePanel, instant = false) {
+    if (!els.optionsViewport || !activePanel) return;
+    const targetH = activePanel.offsetHeight;
+    if (targetH <= 0) return;
+    if (instant) {
+      els.optionsViewport.classList.add("no-anim");
+      els.optionsTrack.classList.add("no-anim");
+    }
+    els.optionsViewport.style.height = `${targetH}px`;
+    if (instant) {
+      els.optionsViewport.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        els.optionsViewport.classList.remove("no-anim");
+        els.optionsTrack.classList.remove("no-anim");
+      });
     }
   }
 
   function applyMediaTypeUI(instant = false) {
     const type = state.hasVideo ? state.mediaType : "audio";
+    const changed = lastModeRendered !== null && lastModeRendered !== type;
+    lastModeRendered = type;
+
     if (!state.hasVideo) {
       hide(els.modeVideoBtn);
       show(els.audioOnlyBadge);
@@ -297,18 +331,22 @@
     if (type === "video") {
       els.modeVideoBtn.classList.add("active");
       els.modeAudioBtn.classList.remove("active");
-      show(els.videoOptions);
-      hide(els.audioOptions);
-      syncQualityThumb(true);
+      els.optionsTrack.classList.remove("is-audio");
+      els.videoOptions.removeAttribute("inert");
+      els.audioOptions.setAttribute("inert", "");
+      syncOptionsHeight(els.videoOptions, instant);
     } else {
       els.modeAudioBtn.classList.add("active");
       els.modeVideoBtn.classList.remove("active");
-      hide(els.videoOptions);
-      show(els.audioOptions);
-      syncAudioThumbs(true);
+      els.optionsTrack.classList.add("is-audio");
+      els.audioOptions.removeAttribute("inert");
+      els.videoOptions.setAttribute("inert", "");
+      syncOptionsHeight(els.audioOptions, instant);
     }
-    updateCtaLabel();
+    updateCtaLabel(changed && !instant ? type : null);
     syncModeThumb(instant);
+    syncQualityThumb(true);
+    syncAudioThumbs(true);
   }
 
   async function api(path, options = {}) {
@@ -338,9 +376,9 @@
     if (name === "home") {
       show(els.viewHome);
       renderQuickHistory();
-      syncModeThumb(true);
-      syncQualityThumb(true);
-      syncAudioThumbs(true);
+      const activeType = state.hasVideo ? state.mediaType : "audio";
+      syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
+      syncAllThumbs(true);
     }
     if (name === "history") {
       show(els.viewHistory);
@@ -807,11 +845,15 @@
   });
 
   window.addEventListener("resize", () => {
+    const activeType = state.hasVideo ? state.mediaType : "audio";
+    syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
     syncAllThumbs(true);
   });
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
+      const activeType = state.hasVideo ? state.mediaType : "audio";
+      syncOptionsHeight(activeType === "video" ? els.videoOptions : els.audioOptions, true);
       syncAllThumbs(true);
     });
   }

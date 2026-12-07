@@ -493,6 +493,76 @@ svg {
 }
 
 /* Tactile Resolution / Codec Tiles */
+/* Sliding Options Carousel */
+.options-viewport {
+  overflow: hidden;
+  width: 100%;
+  transition: height 380ms var(--ease);
+  will-change: height;
+}
+
+.options-viewport.no-anim,
+.options-track.no-anim {
+  transition: none !important;
+}
+
+.options-track {
+  display: flex;
+  align-items: flex-start;
+  width: 200%;
+  transform: translate3d(0, 0, 0);
+  transition: transform 420ms var(--ease);
+  will-change: transform;
+}
+
+.options-track.is-audio {
+  transform: translate3d(-50%, 0, 0);
+}
+
+.option-slide {
+  width: 50%;
+  flex: 0 0 50%;
+  min-width: 0;
+  padding: 2px 1px;
+  transition: opacity 280ms var(--ease);
+}
+
+.options-track:not(.is-audio) #audio-options,
+.options-track.is-audio #video-options {
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+@keyframes ctaSlideRight {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ctaSlideLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cta-text.slide-from-right {
+  animation: ctaSlideRight 280ms var(--ease) both;
+}
+
+.cta-text.slide-from-left {
+  animation: ctaSlideLeft 280ms var(--ease) both;
+}
+
 .option-block {
   display: flex;
   flex-direction: column;

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=lg2" />
+  <link rel="stylesheet" href="/static/styles.css?v=lg3" />
 </head>
 <body>
   <!-- Warm Pearl & Soft Sage Ambient Backdrop (Fixed, GPU-safe) -->
@@ -81,43 +81,48 @@
               </div>
             </div>
 
-            <!-- Video Quality Selector -->
-            <div id="video-options" class="option-block">
-              <div class="option-header">
-                <span class="option-label">Resolution</span>
-                <span id="quality-hint" class="option-hint mono">Best available MP4</span>
-              </div>
-              <div id="video-quality-pills" class="quality-grid" role="radiogroup" aria-label="Video resolution">
-                <span id="quality-thumb" class="slide-thumb" aria-hidden="true"></span>
-                <button type="button" class="q-tile active" data-quality="best">Best</button>
-                <button type="button" class="q-tile" data-quality="1080p">1080p</button>
-                <button type="button" class="q-tile" data-quality="720p">720p</button>
-                <button type="button" class="q-tile" data-quality="480p">480p</button>
-                <button type="button" class="q-tile" data-quality="360p">360p</button>
-              </div>
-            </div>
+            <!-- Sliding Options Viewport (Video <-> Audio) -->
+            <div id="options-viewport" class="options-viewport no-anim">
+              <div id="options-track" class="options-track no-anim">
+                <!-- Video Quality Selector -->
+                <div id="video-options" class="option-slide option-block">
+                  <div class="option-header">
+                    <span class="option-label">Resolution</span>
+                    <span id="quality-hint" class="option-hint mono">Best available MP4</span>
+                  </div>
+                  <div id="video-quality-pills" class="quality-grid" role="radiogroup" aria-label="Video resolution">
+                    <span id="quality-thumb" class="slide-thumb" aria-hidden="true"></span>
+                    <button type="button" class="q-tile active" data-quality="best">Best</button>
+                    <button type="button" class="q-tile" data-quality="1080p">1080p</button>
+                    <button type="button" class="q-tile" data-quality="720p">720p</button>
+                    <button type="button" class="q-tile" data-quality="480p">480p</button>
+                    <button type="button" class="q-tile" data-quality="360p">360p</button>
+                  </div>
+                </div>
 
-            <!-- Audio Format & Bitrate -->
-            <div id="audio-options" class="audio-split hidden">
-              <div class="option-block">
-                <div class="option-header">
-                  <span class="option-label">Format</span>
-                </div>
-                <div id="audio-format-pills" class="quality-grid two" role="radiogroup" aria-label="Audio format">
-                  <span id="format-thumb" class="slide-thumb" aria-hidden="true"></span>
-                  <button type="button" class="q-tile active" data-format="mp3">MP3</button>
-                  <button type="button" class="q-tile" data-format="m4a">M4A</button>
-                </div>
-              </div>
-              <div class="option-block">
-                <div class="option-header">
-                  <span class="option-label">Bitrate</span>
-                </div>
-                <div id="audio-bitrate-pills" class="quality-grid three" role="radiogroup" aria-label="Audio bitrate">
-                  <span id="bitrate-thumb" class="slide-thumb" aria-hidden="true"></span>
-                  <button type="button" class="q-tile" data-bitrate="320">320k</button>
-                  <button type="button" class="q-tile active" data-bitrate="192">192k</button>
-                  <button type="button" class="q-tile" data-bitrate="128">128k</button>
+                <!-- Audio Format & Bitrate -->
+                <div id="audio-options" class="option-slide audio-split">
+                  <div class="option-block">
+                    <div class="option-header">
+                      <span class="option-label">Format</span>
+                    </div>
+                    <div id="audio-format-pills" class="quality-grid two" role="radiogroup" aria-label="Audio format">
+                      <span id="format-thumb" class="slide-thumb" aria-hidden="true"></span>
+                      <button type="button" class="q-tile active" data-format="mp3">MP3</button>
+                      <button type="button" class="q-tile" data-format="m4a">M4A</button>
+                    </div>
+                  </div>
+                  <div class="option-block">
+                    <div class="option-header">
+                      <span class="option-label">Bitrate</span>
+                    </div>
+                    <div id="audio-bitrate-pills" class="quality-grid three" role="radiogroup" aria-label="Audio bitrate">
+                      <span id="bitrate-thumb" class="slide-thumb" aria-hidden="true"></span>
+                      <button type="button" class="q-tile" data-bitrate="320">320k</button>
+                      <button type="button" class="q-tile active" data-bitrate="192">192k</button>
+                      <button type="button" class="q-tile" data-bitrate="128">128k</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -221,6 +226,6 @@
     </main>
   </div>
 
-  <script src="/static/app.js?v=lg2"></script>
+  <script src="/static/app.js?v=lg3"></script>
 </body>
 </html>

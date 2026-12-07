@@ -260,6 +260,37 @@ select:focus {
   font-weight: 600;
 }
 
+.options-viewport {
+  overflow: hidden;
+  width: 100%;
+}
+
+.options-track {
+  display: flex;
+  align-items: flex-start;
+  width: 200%;
+  transform: translate3d(0, 0, 0);
+  transition: transform 360ms var(--ease);
+  will-change: transform;
+}
+
+.options-track.is-audio {
+  transform: translate3d(-50%, 0, 0);
+}
+
+.option-slide {
+  width: 50%;
+  flex: 0 0 50%;
+  min-width: 0;
+  transition: opacity 240ms var(--ease);
+}
+
+.options-track:not(.is-audio) #audio-controls,
+.options-track.is-audio #video-controls {
+  opacity: 0.2;
+  pointer-events: none;
+}
+
 .controls.two-col {
   display: grid;
   grid-template-columns: 1fr 1fr;
