@@ -66,12 +66,12 @@ app.include_router(download_router)
 app.include_router(admin_router)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict:
     return {"status": "ok", "ffmpeg": bool(resolve_ffmpeg_location())}
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def serve_index():
     index_file = STATIC_DIR / "index.html"
     if index_file.is_file():

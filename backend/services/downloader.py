@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import copy
+import json
 import logging
 import shutil
 import subprocess
@@ -545,8 +547,13 @@ class DownloadManager:
                         job_id, "downloading", title=title, quality=quality_label, file_ext=expected_ext
                     )
 
+            # Reuse already-extracted metadata instead of re-fetching the webpage,
+            # preventing duplicate hits that can trigger rate-limits or empty responses.
+            info_copy = copy.deepcopy(info)
+            info_copy.pop("requested_formats", None)
+            info_copy.pop("requested_downloads", None)
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([job.url])
+                ydl.process_ie_result(info_copy, download=True)
 
             output_file = self._find_output_file(job_dir, expected_ext)
             if not output_file or not output_file.is_file():
@@ -578,7 +585,7 @@ class DownloadManager:
                 )
         except Exception as exc:
             err_msg = _friendly_ytdlp_error(exc)
-            logger.warning("Download job %s failed: %s", job_id, err_msg)
+            logger.warning("Download job %s failed: %s (raw=%r)", job_id, err_msg, exc, exc_info=True)
             shutil.rmtree(job_dir, ignore_errors=True)
             self._update_job(
                 job_id,
@@ -608,6 +615,16 @@ class DownloadManager:
 def _friendly_ytdlp_error(exc: Exception) -> str:
     msg = str(exc).strip()
     lower = msg.lower()
+    if (
+        isinstance(exc, json.JSONDecodeError)
+        or "expecting value: line 1 column 1" in lower
+        or "jsondecodeerror" in lower
+    ):
+        return (
+            "The source site or CDN returned an empty or invalid response "
+            "(often caused by temporary rate-limiting or bot protection). "
+            "Please retry in a moment or try another quality."
+        )
     if "file is larger than max-filesize" in lower or "exceeds the" in lower:
         return msg
     if "sign in to confirm" in lower or "login required" in lower or "cookies" in lower:

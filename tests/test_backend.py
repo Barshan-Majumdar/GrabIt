@@ -23,7 +23,9 @@ from backend.main import app  # noqa: E402
 from backend.routes.download_routes import user_action_limiter  # noqa: E402
 from backend.security import _is_disallowed_ip, sanitize_filename, validate_public_url  # noqa: E402
 from backend.services.downloader import (  # noqa: E402
+    DownloadManager,
     _analyze_formats,
+    _friendly_ytdlp_error,
     _select_video_format,
     is_newer_version,
     validate_netscape_cookies,
@@ -190,6 +192,8 @@ def test_health_and_render_cookies_b64(client: TestClient):
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
     assert isinstance(health.json()["ffmpeg"], bool)
+    assert client.head("/health").status_code == 200
+    assert client.head("/").status_code == 200
     assert resolve_ffmpeg_location() is not None
 
     valid_cookie = b"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1893456000\tPREF\tabc123\n"
@@ -202,4 +206,72 @@ def test_health_and_render_cookies_b64(client: TestClient):
         settings.COOKIES_B64 = prev_b64
         if settings.COOKIES_PATH.exists():
             settings.COOKIES_PATH.unlink()
+
+
+def test_friendly_json_decode_error_and_single_fetch_job():
+    raw_err = json.JSONDecodeError("Expecting value", "", 0)
+    assert "empty or invalid response" in _friendly_ytdlp_error(raw_err).lower()
+    wrapped_err = RuntimeError("ERROR: Expecting value: line 1 column 1 (char 0)")
+    assert "rate-limiting or bot protection" in _friendly_ytdlp_error(wrapped_err).lower()
+
+    sample_info = {
+        "title": "Sample Video",
+        "formats": [
+            {"format_id": "360", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "height": 360}
+        ],
+        "requested_formats": [{"format_id": "old"}],
+        "requested_downloads": [{"filepath": "old.mp4"}],
+    }
+    calls = {"extract": 0, "process": 0, "download": 0}
+    processed_info: dict = {}
+
+    class FakeYDL:
+        def __init__(self, opts):
+            self.opts = opts
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def extract_info(self, url, download=False):
+            calls["extract"] += 1
+            assert download is False
+            return sample_info
+
+        def process_ie_result(self, ie_result, download=False):
+            calls["process"] += 1
+            assert download is True
+            processed_info.update(ie_result)
+            out_path = Path(self.opts["outtmpl"].replace("%(ext)s", "mp4"))
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(b"fake-mp4-data")
+            return ie_result
+
+        def download(self, url_list):
+            calls["download"] += 1
+
+    mgr = DownloadManager()
+    with patch("backend.services.downloader.yt_dlp.YoutubeDL", FakeYDL), \
+         patch.object(mgr._executor, "submit"):
+        job = mgr.enqueue_download(
+            username="anonymous",
+            url="https://example.com/v",
+            media_type="video",
+            quality="360p",
+            audio_format="mp3",
+            bitrate=192,
+        )
+        mgr._run_job(job.job_id)
+
+    try:
+        assert calls == {"extract": 1, "process": 1, "download": 0}
+        assert "requested_formats" not in processed_info
+        assert "requested_downloads" not in processed_info
+        assert job.status == "completed"
+        assert job.actual_quality == "360p"
+    finally:
+        mgr.delete_job_files(job.job_id)
+
 
