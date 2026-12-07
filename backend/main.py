@@ -16,7 +16,12 @@ from backend.config import settings
 from backend.db import init_db
 from backend.routes.admin_routes import router as admin_router
 from backend.routes.download_routes import router as download_router
-from backend.services.downloader import download_manager, startup_ytdlp_update_check
+from backend.services.downloader import (
+    download_manager,
+    load_cookies_from_env,
+    resolve_ffmpeg_location,
+    startup_ytdlp_update_check,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -29,6 +34,7 @@ STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    load_cookies_from_env()
     if settings.STORE_HISTORY:
         init_db()
     download_manager.start_background_cleanup()
@@ -62,7 +68,7 @@ app.include_router(admin_router)
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok"}
+    return {"status": "ok", "ffmpeg": bool(resolve_ffmpeg_location())}
 
 
 @app.get("/", include_in_schema=False)

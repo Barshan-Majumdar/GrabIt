@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import logging
 import shutil
 import subprocess
@@ -18,7 +19,7 @@ from typing import Any
 import httpx
 import yt_dlp
 
-from backend.config import settings
+from backend.config import BASE_DIR, settings
 from backend.db import record_download, update_download_status
 from backend.security import sanitize_filename
 
@@ -87,6 +88,20 @@ def _is_audio_format(fmt: dict[str, Any]) -> bool:
     return ext in AUDIO_ONLY_EXTENSIONS
 
 
+def resolve_ffmpeg_location() -> str | None:
+    """Locate bundled ./bin/ffmpeg (Render) or FFMPEG_PATH, else fall back to PATH."""
+    if settings.FFMPEG_PATH:
+        candidate = Path(settings.FFMPEG_PATH)
+        if candidate.exists():
+            return str(candidate.parent if candidate.is_file() else candidate)
+    for exe_name in ("ffmpeg", "ffmpeg.exe"):
+        bundled = BASE_DIR / "bin" / exe_name
+        if bundled.is_file():
+            return str(bundled.parent)
+    which = shutil.which("ffmpeg")
+    return str(Path(which).parent) if which else None
+
+
 def _base_ydl_opts() -> dict[str, Any]:
     opts: dict[str, Any] = {
         "quiet": True,
@@ -99,6 +114,9 @@ def _base_ydl_opts() -> dict[str, Any]:
         "restrictfilenames": False,
         "windowsfilenames": True,
     }
+    ffmpeg_loc = resolve_ffmpeg_location()
+    if ffmpeg_loc:
+        opts["ffmpeg_location"] = ffmpeg_loc
     # Pass cookies.txt only when present and non-empty; never log its path or content.
     if settings.COOKIES_PATH.is_file() and settings.COOKIES_PATH.stat().st_size > 0:
         opts["cookiefile"] = str(settings.COOKIES_PATH)
@@ -628,6 +646,24 @@ def validate_netscape_cookies(content: bytes) -> int:
     if cookie_rows == 0:
         raise ValueError("cookies.txt does not contain any cookie entries.")
     return cookie_rows
+
+
+def load_cookies_from_env() -> bool:
+    """Decode optional COOKIES_B64 env var into COOKIES_PATH without logging its contents."""
+    b64 = settings.COOKIES_B64
+    if not b64:
+        return False
+    try:
+        raw = base64.b64decode(b64, validate=True)
+        validate_netscape_cookies(raw)
+        settings.COOKIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        tmp = settings.COOKIES_PATH.with_suffix(".tmp")
+        tmp.write_bytes(raw)
+        tmp.replace(settings.COOKIES_PATH)
+        return True
+    except Exception:
+        logger.warning("Ignoring invalid COOKIES_B64 environment variable.")
+        return False
 
 
 def _version_tuple(version_str: str) -> tuple[int, ...]:

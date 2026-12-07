@@ -179,3 +179,27 @@ def test_ytdlp_version_comparison():
     assert is_newer_version("2026.12.06", "2026.12.6") is False
     assert is_newer_version("2026.12.10", "2026.12.06") is True
     assert is_newer_version("2027.1.1", "2026.12.06") is True
+
+
+def test_health_and_render_cookies_b64(client: TestClient):
+    import base64
+    from backend.config import settings
+    from backend.services.downloader import load_cookies_from_env, resolve_ffmpeg_location
+
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+    assert isinstance(health.json()["ffmpeg"], bool)
+    assert resolve_ffmpeg_location() is not None
+
+    valid_cookie = b"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1893456000\tPREF\tabc123\n"
+    prev_b64 = settings.COOKIES_B64
+    try:
+        settings.COOKIES_B64 = base64.b64encode(valid_cookie).decode("ascii")
+        assert load_cookies_from_env() is True
+        assert settings.COOKIES_PATH.read_bytes() == valid_cookie
+    finally:
+        settings.COOKIES_B64 = prev_b64
+        if settings.COOKIES_PATH.exists():
+            settings.COOKIES_PATH.unlink()
+

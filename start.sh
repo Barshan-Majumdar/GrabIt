@@ -3,11 +3,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-if [ ! -f ".env" ] && [ -f ".env.example" ]; then
-  cp .env.example .env
-  echo "Created .env from .env.example. Edit .env to set a strong JWT_SECRET and passwords."
-fi
-
 if ! command -v ffmpeg >/dev/null 2>&1; then
   echo "[WARNING] ffmpeg not found on PATH. Video/audio merging will fail until ffmpeg is installed."
 fi
