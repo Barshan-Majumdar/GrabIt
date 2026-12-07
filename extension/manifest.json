@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "GrabIt",
   "version": "1.0.0",
-  "description": "Private team video and audio downloader powered by your GrabIt server.",
+  "description": "All-platform video and audio downloader powered by GrabIt.",
   "permissions": [
     "activeTab",
     "storage",

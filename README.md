@@ -1,54 +1,58 @@
-# GrabIt — Private Team Video & Audio Downloader
+# GrabIt — All-Platform Video & Audio Downloader
 
-A lightweight, self-hosted video and audio downloader for a small team (10–15 people). Powered by **FastAPI** and **yt-dlp** on the backend, with a dark-mode web app and a single **Manifest V3** browser extension for Chrome and Firefox. No Docker required.
+A fast, self-hosted video and audio downloader supporting YouTube, Instagram, X (Twitter), TikTok, Reddit, Vimeo, SoundCloud, and hundreds of other sites. Built with **FastAPI**, **yt-dlp**, and **ffmpeg**, featuring a responsive web interface and a unified **Manifest V3** browser extension for Chrome and Firefox.
 
-> **Personal / Team Use Notice:** This tool is intended strictly for personal and small-team use (e.g., downloading content you have permission to save or archive). Respect copyright laws and each platform's Terms of Service.
+> **Disclaimer:** For personal and educational use only. Respect copyright laws and platform Terms of Service.
 
 ---
 
 ## Features
 
-- **Video (MP4):** `Best`, `1080p`, `720p`, `480p`, `360p` — merges best video and audio streams with `ffmpeg` into `.mp4`. If the chosen quality is unavailable, automatically selects the nearest lower quality and notifies the user.
-- **Audio Only:** `MP3` (default) or `M4A` at `320`, `192`, or `128` kbps — extracts audio with `FFmpegExtractAudio`, embeds thumbnail artwork, and writes title/artist metadata. Automatically hides the Video option on audio-only sources (e.g. SoundCloud).
-- **Open Access & Local Browser Storage:** No login or passwords required — open the website or extension and download immediately. Files save straight to the user's Downloads folder and are deleted from the server immediately after streaming; download history is stored in the browser's `localStorage` (`STORE_HISTORY=false` by default).
-- **Safety & Limits:** Blocks `localhost` and private/loopback/link-local IPs (SSRF protection), rate-limits info/download requests (5/min per client IP), caps concurrent downloads at 2 (queuing the rest), enforces `MAX_FILE_MB` and `MAX_DURATION_MIN`, and auto-deletes temporary files immediately after streaming (plus a 30-minute cleanup sweep).
-- **Private / Age-Restricted Videos:** Admin panel supports uploading a Netscape-format `cookies.txt` (never logged or exposed).
-- **Website + Extension:** Plain HTML/CSS/JS web UI served by FastAPI, plus a Chrome + Firefox MV3 extension with popup, settings, right-click menus (`Download video` / `Download audio only`), and toolbar badge status.
+- **Video Downloads (`.mp4`):** `Best`, `1080p`, `720p`, `480p`, and `360p` — merges the best video and audio streams with `ffmpeg`. Automatically disables unavailable higher resolutions and selects the nearest lower quality when needed.
+- **Audio Extraction (`.mp3` / `.m4a`):** `320`, `192`, and `128` kbps with embedded cover art and title/artist metadata via `FFmpegExtractAudio`, `FFmpegMetadata`, and `EmbedThumbnail`. Automatically switches to audio-only mode for audio-only sources (e.g., SoundCloud).
+- **Zero Server Storage:** Files stream directly to the user's Downloads folder and temporary scratch files are deleted immediately after transfer (with an automatic TTL cleanup sweep). Download history is stored locally in the browser's `localStorage`.
+- **Responsive Web UI:** Built with plain HTML/CSS/JS — adapts smoothly from `320px` mobile screens to wide desktop layouts, featuring live media previews, spring-animated controls, and real-time download progress.
+- **Cross-Browser Extension (MV3):** Single codebase for Chrome, Edge, and Firefox with active-tab URL auto-fill, popup controls, toolbar badge status, and right-click context menus (`Download video` / `Download audio only`).
+- **Built-in Protections:** Blocks `localhost` and private/internal IPs (SSRF protection), enforces per-IP rate limiting (5 req/min), caps concurrent downloads at 2 (queuing additional requests), and validates file size and duration limits.
 
 ---
 
-## 1. Installation & Running Locally
+## Tech Stack
+
+- **Backend:** Python 3.11+, FastAPI, Uvicorn, `yt-dlp` (Python API), `ffmpeg`
+- **Frontend:** Vanilla HTML, CSS, JavaScript (served directly by FastAPI, no build step)
+- **Browser Extension:** Manifest V3, Vanilla JS, `webextension-polyfill`
+- **Tests:** `pytest`, FastAPI `TestClient`
+
+---
+
+## 1. Run Locally
 
 ### Prerequisites
 
 1. **Python 3.11+**
-   - Windows: Download from [python.org](https://www.python.org/downloads/) (check **"Add python.exe to PATH"**).
-   - macOS: `brew install python@3.12`
-   - Ubuntu / Debian: `sudo apt update && sudo apt install -y python3 python3-venv python3-pip`
+   - **Windows:** Download from [python.org](https://www.python.org/downloads/) (check **Add python.exe to PATH**).
+   - **macOS:** `brew install python@3.12`
+   - **Linux (Ubuntu/Debian):** `sudo apt update && sudo apt install -y python3 python3-venv python3-pip`
 
-2. **ffmpeg** (required for merging MP4 streams and converting MP3/M4A with metadata)
+2. **ffmpeg** (required for MP4 muxing and MP3/M4A conversion)
    - **Windows:**
      ```powershell
      winget install Gyan.FFmpeg
      ```
-     (Or download from [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/), extract, and add the `bin` folder to your System `PATH`, then reopen your terminal.)
    - **macOS:**
      ```bash
      brew install ffmpeg
      ```
-   - **Linux (Ubuntu / Debian):**
+   - **Linux (Ubuntu/Debian):**
      ```bash
      sudo apt update && sudo apt install -y ffmpeg
      ```
-   Verify with `ffmpeg -version`.
+   Verify installation with `ffmpeg -version`.
 
-### Setup
+### Setup & Start
 
-1. Create your `.env` file from the template (optional — `start.bat` / `start.sh` copies `.env.example` automatically on first run):
-   - Windows: `copy .env.example .env`
-   - macOS/Linux: `cp .env.example .env`
-
-2. Install dependencies into a virtual environment (or let the start script do it automatically):
+1. Install dependencies into a virtual environment (or let the start script do it automatically):
    ```bash
    python -m venv venv
    # Windows:
@@ -59,55 +63,44 @@ A lightweight, self-hosted video and audio downloader for a small team (10–15 
    pip install -r requirements.txt
    ```
 
-3. Start the server:
-   - **Windows:** double-click or run `start.bat`
-   - **macOS / Linux:** `chmod +x start.sh && ./start.sh`
+2. Start the server:
+   - **Windows:**
+     ```powershell
+     .\start.bat
+     ```
+   - **macOS / Linux:**
+     ```bash
+     chmod +x start.sh && ./start.sh
+     ```
 
-4. Open `http://localhost:8765` in your browser and start downloading immediately.
+3. Open **http://localhost:8765** in your browser.
+
+*(Optional: copy `.env.example` to `.env` if you want to override defaults such as `PORT`, `MAX_FILE_MB`, `MAX_DURATION_MIN`, or `RATE_LIMIT_PER_MIN`.)*
 
 ---
 
-## 2. Sharing With Your Team for Free
+## 2. Deploy Free on Render
 
-Pick one of these two free, zero-port-forwarding options:
+The repository includes [`render.yaml`](render.yaml) and [`build.sh`](build.sh) (installs Python dependencies and downloads static Linux `ffmpeg`/`ffprobe` into `./bin/` without Docker):
 
-### Option A: Tailscale (Recommended for a private 10–15 person team)
-1. Install [Tailscale](https://tailscale.com/) on the host machine and invite your team members to your Tailscale tailnet (free plan supports private tailnets).
-2. Start GrabIt on the host (`./start.sh` or `start.bat`).
-3. Find the host's Tailscale IP or MagicDNS name (e.g. `http://100.x.y.z:8765` or `http://media-server.tailnet-name.ts.net:8765`).
-4. Add that URL to `ALLOWED_ORIGINS` in `.env` if needed, and share it with your team for both the website and the extension's **Server URL** setting.
-
-### Option B: Cloudflare Tunnel
-1. Install [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
-2. Start GrabIt locally on port `8765`.
-3. Run a quick tunnel (or configure a named tunnel with your own domain):
-   ```bash
-   cloudflared tunnel --url http://localhost:8765
-   ```
-4. Share the generated `https://*.trycloudflare.com` URL with your team (note: anyone with that public URL can use the downloader while the tunnel is running; prefer **Tailscale** if you want access restricted to your private tailnet).
-
-### Option C: Deploy Free on Render (24/7 Cloud Web Service)
-The repository includes [`render.yaml`](render.yaml) and [`build.sh`](build.sh) (which installs Python packages + static Linux `ffmpeg`/`ffprobe` into `./bin/` without Docker):
-1. Push this repo to GitHub (`.gitignore` already excludes `venv/`, `.env`, `data/`, `tmp_downloads/`, and `bin/`).
-2. On [render.com](https://render.com), click **New + -> Blueprint** (or **New + -> Web Service**) and connect your repo.
+1. Push the repository to GitHub.
+2. On [render.com](https://render.com), click **New + -> Blueprint** (or **New + -> Web Service**) and connect your repository.
    - **Build Command:** `chmod +x build.sh && ./build.sh`
    - **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/health`
-3. Wait for the build to finish and open your `https://your-service.onrender.com` URL (and paste that same URL into the extension's gear icon).
-4. **If YouTube asks for sign-in on Render's cloud IP:** export your Netscape `cookies.txt`, base64-encode it locally:
-   - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cookies.txt"))`
-   - Mac/Linux: `base64 -w0 cookies.txt` (or `base64 -i cookies.txt`)
-   Then paste that string into Render's `COOKIES_B64` environment variable and redeploy.
+3. Open your deployed `https://<your-app>.onrender.com` URL.
+
+*(Note: cloud datacenter IPs may occasionally trigger bot checks on some sites unless a Netscape `cookies.txt` is supplied via `COOKIES_PATH` or `COOKIES_B64`.)*
 
 ---
 
-## 3. Loading the Browser Extension
+## 3. Load the Browser Extension
 
 ### Chrome / Edge / Brave
 1. Open `chrome://extensions`
-2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the `extension/` folder from this repository.
-4. Pin **GrabIt** to the toolbar and click it to download immediately (default server is `http://localhost:8765`; click the gear icon to point it at a Tailscale/Cloudflare URL).
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select the `extension/` folder.
+4. Pin **GrabIt** to the toolbar and click it (defaults to `http://localhost:8765`; use the gear icon to point it at your deployed Render URL).
 
 ### Firefox
 **Temporary (for testing):**
@@ -116,20 +109,8 @@ The repository includes [`render.yaml`](render.yaml) and [`build.sh`](build.sh) 
 3. Select `extension/manifest.json`.
 
 **Permanent (signed unlisted add-on via AMO):**
-Firefox releases require add-ons to be signed for permanent installation across restarts:
-1. Zip the contents of `extension/` (`manifest.json`, `popup.html`, `popup.css`, `popup.js`, `background.js`, `icons/`, `vendor/` — zip the files inside `extension/`, not the parent folder).
-2. Go to [addons.mozilla.org/developers](https://addons.mozilla.org/developers/) and sign in.
-3. Click **Submit a New Add-on** -> choose **On your own** (unlisted distribution).
-4. Upload the `.zip` file. Mozilla's automated review signs it in a few minutes and gives you a downloadable `.xpi` file.
-5. Share that `.xpi` with your team — dragging it into Firefox installs it permanently!
-
----
-
-## 4. Exporting `cookies.txt` (Optional, for Private / Age-Restricted Videos)
-
-1. In a secondary/dedicated browser profile logged into the site (recommended so cookies stay stable), install a Netscape-format cookie exporter extension such as **"Get cookies.txt LOCALLY"** (Chrome) or **"cookies.txt"** (Firefox).
-2. Export cookies for the target site as `cookies.txt` (Netscape format).
-3. In GrabIt's **Admin** tab, upload `cookies.txt`. It is stored privately on the server (`./data/cookies.txt`) and never logged or sent back to clients.
+1. Zip the files *inside* `extension/` (`manifest.json`, `popup.html`, `popup.css`, `popup.js`, `background.js`, `icons/`, `vendor/`).
+2. Submit at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/) choosing **On your own** distribution to receive a signed `.xpi` file.
 
 ---
 
@@ -137,19 +118,17 @@ Firefox releases require add-ons to be signed for permanent installation across 
 
 ```text
 ├── backend/
-│   ├── main.py                  # FastAPI app, CORS, lifespan & static hosting
-│   ├── config.py                # .env configuration
-│   ├── db.py                    # SQLite users & download history
-│   ├── auth.py                  # Password hashing & JWT auth
+│   ├── main.py                  # FastAPI entrypoint, CORS, lifespan & static hosting
+│   ├── config.py                # Environment configuration & defaults
+│   ├── db.py                    # Optional SQLite history store (disabled by default)
 │   ├── security.py              # SSRF URL validator, rate limiter, filename cleaner
 │   ├── services/
-│   │   └── downloader.py        # yt-dlp Python API, queue (max 2), ffmpeg merge/audio, cleanup
+│   │   └── downloader.py        # yt-dlp Python API, 2-slot queue, ffmpeg & cleanup
 │   ├── routes/
-│   │   ├── auth_routes.py
-│   │   ├── download_routes.py
-│   │   └── admin_routes.py
-│   └── static/                  # Dark-mode web UI (index.html, styles.css, app.js)
-├── extension/                   # Chrome + Firefox Manifest V3 extension
+│   │   ├── download_routes.py   # /api/info, /api/download, /api/progress, /api/file
+│   │   └── admin_routes.py      # /api/admin/status, cookies & yt-dlp update endpoints
+│   └── static/                  # Responsive web UI, SVG logo & favicons
+├── extension/                   # Chrome & Firefox Manifest V3 extension
 │   ├── manifest.json
 │   ├── background.js
 │   ├── popup.html / popup.css / popup.js
@@ -157,11 +136,18 @@ Firefox releases require add-ons to be signed for permanent installation across 
 │   └── icons/
 ├── tests/
 │   └── test_backend.py
+├── build.sh                     # Render build script (installs deps + static ffmpeg)
+├── render.yaml                  # Render Blueprint configuration
 ├── requirements.txt
 ├── .env.example
 ├── start.bat
 └── start.sh
 ```
-#   G r a b I t 
- 
- 
+
+---
+
+## Running Tests
+
+```bash
+pytest tests/test_backend.py -v
+```
