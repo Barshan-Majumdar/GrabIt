@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrabIt</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-root">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="GrabIt" class="brand-logo" />
+        <div>
+          <div class="brand-title">GrabIt</div>
+          <div id="server-pill" class="brand-sub">http://localhost:8765</div>
+        </div>
+      </div>
+      <button id="toggle-settings-btn" class="icon-btn" title="Server Settings" type="button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- MAIN SCREEN -->
+    <section id="screen-main" class="screen">
+      <div class="screen-core">
+      <div class="mode-bar">
+        <div class="segmented" role="tablist">
+          <span id="popup-mode-thumb" class="slide-thumb no-anim" aria-hidden="true"></span>
+          <button id="mode-video" type="button" class="seg-btn active" data-type="video">Video</button>
+          <button id="mode-audio" type="button" class="seg-btn" data-type="audio">Audio</button>
+        </div>
+        <span id="audio-only-tag" class="tag hidden">Audio only</span>
+      </div>
+
+      <div class="url-group">
+        <input id="tab-url" type="url" placeholder="https://..." />
+        <button id="fetch-info-btn" type="button" class="btn btn-secondary btn-sm">Fetch</button>
+      </div>
+
+      <div id="preview-box" class="preview hidden">
+        <img id="preview-thumb" alt="Thumbnail" />
+        <div class="preview-info">
+          <div id="preview-title" class="preview-title"></div>
+          <div id="preview-sub" class="preview-sub"></div>
+        </div>
+      </div>
+
+      <div id="video-controls" class="controls">
+        <label class="field">
+          <span>Quality (MP4)</span>
+          <select id="video-quality">
+            <option value="best">Best (MP4)</option>
+            <option value="1080p">1080p (MP4)</option>
+            <option value="720p">720p (MP4)</option>
+            <option value="480p">480p (MP4)</option>
+            <option value="360p">360p (MP4)</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="audio-controls" class="controls two-col hidden">
+        <label class="field">
+          <span>Format</span>
+          <select id="audio-format">
+            <option value="mp3">MP3</option>
+            <option value="m4a">M4A</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Bitrate</span>
+          <select id="audio-bitrate">
+            <option value="320">320 kbps</option>
+            <option value="192" selected>192 kbps</option>
+            <option value="128">128 kbps</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="main-error" class="alert alert-error hidden"></div>
+      <div id="main-note" class="alert alert-warn hidden"></div>
+
+      <button id="download-btn" type="button" class="btn btn-primary full">Download</button>
+
+      <div id="progress-panel" class="progress-panel hidden">
+        <div class="progress-row">
+          <span id="progress-label">Downloading...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="progress-detail" class="progress-detail"></div>
+      </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen hidden">
+      <div class="screen-core">
+      <div class="section-title">Server Settings</div>
+      <form id="settings-form" class="stack">
+        <label class="field">
+          <span>Backend Server URL</span>
+          <input id="server-url" type="url" required placeholder="http://localhost:8765" />
+        </label>
+        <div id="settings-msg" class="alert hidden"></div>
+        <button id="save-settings-btn" type="submit" class="btn btn-primary full">Save Server URL</button>
+      </form>
+      <button id="back-main-btn" type="button" class="btn btn-secondary full">Back to Downloader</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="vendor/browser-polyfill.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

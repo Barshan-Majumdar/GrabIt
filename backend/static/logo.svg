@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="grabit-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E8766" />
+      <stop offset="55%" stop-color="#115E46" />
+      <stop offset="100%" stop-color="#093A2B" />
+    </linearGradient>
+    <radialGradient id="grabit-spot" cx="28" cy="22" r="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grabit-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05" />
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#grabit-bg)" />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#grabit-spot)" />
+  <rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#grabit-rim)" stroke-width="1.6" />
+
+  <!-- Balanced Geometric "G" Ring -->
+  <path
+    d="M46.2 18.6A19.5 19.5 0 1 0 51.3 34.8H42.5"
+    stroke="#A7F3D0"
+    stroke-width="4.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Crisp Centered Capture Arrow (cleanly separated from G crossbar) -->
+  <path
+    d="M29.5 23V40M29.5 40L23.5 34M29.5 40L35.5 34"
+    stroke="#FFFFFF"
+    stroke-width="4.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -1,0 +1,181 @@
+"""Unit and API tests for GrabIt backend."""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+TEST_ROOT = Path(__file__).resolve().parent / ".tmp_test_env"
+os.environ["DB_PATH"] = str(TEST_ROOT / "test.db")
+os.environ["TEMP_DIR"] = str(TEST_ROOT / "tmp_downloads")
+os.environ["COOKIES_PATH"] = str(TEST_ROOT / "cookies.txt")
+os.environ["AUTO_UPDATE_YTDLP"] = "false"
+os.environ["RATE_LIMIT_PER_MIN"] = "5"
+os.environ["STORE_HISTORY"] = "false"
+
+from backend.main import app  # noqa: E402
+from backend.routes.download_routes import user_action_limiter  # noqa: E402
+from backend.security import _is_disallowed_ip, sanitize_filename, validate_public_url  # noqa: E402
+from backend.services.downloader import (  # noqa: E402
+    _analyze_formats,
+    _select_video_format,
+    is_newer_version,
+    validate_netscape_cookies,
+)
+
+
+@pytest.fixture(autouse=True)
+def reset_state():
+    user_action_limiter.reset()
+    yield
+    user_action_limiter.reset()
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def test_ssrf_blocks_local_and_private_urls():
+    for bad in [
+        "file:///etc/passwd",
+        "ftp://example.com/file.mp4",
+        "http://localhost:8000/test",
+        "http://127.0.0.1/video",
+        "http://10.0.0.5/video",
+        "http://192.168.1.1/video",
+        "http://172.16.0.1/video",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://[::1]/video",
+    ]:
+        with pytest.raises(Exception):
+            validate_public_url(bad)
+
+
+def test_nat64_ssrf_handling():
+    assert _is_disallowed_ip(ipaddress.ip_address("64:ff9b::a29f:8ce5")) is False
+    assert _is_disallowed_ip(ipaddress.ip_address("64:ff9b::7f00:1")) is True
+    assert _is_disallowed_ip(ipaddress.ip_address("64:ff9b::a9fe:a9fe")) is True
+
+
+def test_sanitize_filename():
+    assert sanitize_filename('Hello: World? / Test* "123"') == "Hello World Test 123"
+    assert sanitize_filename("   ...   ") == "download"
+
+
+def test_open_access_endpoints_and_rate_limiting(client: TestClient):
+    sample_info = {
+        "title": "Sample Video",
+        "thumbnail": "https://example.com/thumb.jpg",
+        "duration": 42,
+        "duration_text": "0:42",
+        "uploader": "Tester",
+        "webpage_url": "https://example.com/v",
+        "extractor": "Generic",
+        "has_video": True,
+        "has_audio": True,
+        "max_height": 720,
+        "available_heights": [360, 720],
+        "video_formats": [{"value": "best", "label": "Best (MP4)", "height": None, "available": True}],
+        "audio_formats": [{"format": "mp3", "label": "MP3", "bitrates": [320, 192, 128]}],
+        "formats": ["best", "mp3"],
+    }
+
+    with patch("backend.routes.download_routes.validate_public_url", return_value="https://example.com/v"), \
+         patch("backend.routes.download_routes.extract_media_info", return_value=sample_info):
+        for _ in range(5):
+            r = client.post("/api/info", json={"url": "https://example.com/v"})
+            assert r.status_code == 200
+        r6 = client.post("/api/info", json={"url": "https://example.com/v"})
+        assert r6.status_code == 429
+
+
+def test_quality_fallback_and_audio_only_detection():
+    audio_only_info = {
+        "formats": [
+            {"format_id": "1", "vcodec": "none", "acodec": "mp3", "ext": "mp3", "abr": 128}
+        ]
+    }
+    has_video, has_audio, heights = _analyze_formats(audio_only_info)
+    assert has_video is False
+    assert has_audio is True
+    assert heights == []
+
+    video_720_info = {
+        "formats": [
+            {"format_id": "18", "vcodec": "avc1", "acodec": "mp4a", "width": 640, "height": 360, "ext": "mp4"},
+            {"format_id": "22", "vcodec": "avc1", "acodec": "mp4a", "width": 1280, "height": 720, "ext": "mp4"},
+        ]
+    }
+    selector, actual_q, note = _select_video_format(video_720_info, "1080p")
+    assert actual_q == "720p"
+    assert note is not None and "720p" in note
+    assert "22" in selector
+
+
+def test_cookies_validation_and_never_exposed(client: TestClient):
+    bad_resp = client.post(
+        "/api/admin/cookies",
+        files={"file": ("cookies.txt", b"not-valid-cookies", "text/plain")},
+    )
+    assert bad_resp.status_code == 400
+
+    valid_cookie = b"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1893456000\tPREF\tabc123\n"
+    assert validate_netscape_cookies(valid_cookie) == 1
+
+    ok_resp = client.post(
+        "/api/admin/cookies",
+        files={"file": ("cookies.txt", valid_cookie, "text/plain")},
+    )
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["cookie_count"] == 1
+    assert "abc123" not in ok_resp.text
+
+    status_resp = client.get("/api/admin/status")
+    assert status_resp.status_code == 200
+    assert status_resp.json()["cookies_configured"] is True
+    assert "abc123" not in status_resp.text
+
+    del_resp = client.delete("/api/admin/cookies")
+    assert del_resp.status_code == 200
+
+
+def test_website_and_extension_files(client: TestClient):
+    assert client.get("/").status_code == 200
+    assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/logo.svg").status_code == 200
+    assert client.get("/static/favicon-32.png").status_code == 200
+    assert client.get("/static/apple-touch-icon.png").status_code == 200
+
+    ext_root = Path(__file__).resolve().parent.parent / "extension"
+    manifest = json.loads((ext_root / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == 3
+    assert set(manifest["permissions"]) == {"activeTab", "storage", "downloads", "contextMenus"}
+    assert "gecko" in manifest["browser_specific_settings"]
+    assert (ext_root / manifest["action"]["default_popup"]).is_file()
+    assert (ext_root / manifest["background"]["service_worker"]).is_file()
+    for script in manifest["background"]["scripts"]:
+        assert (ext_root / script).is_file()
+    for icon_path in manifest["icons"].values():
+        assert (ext_root / icon_path).is_file()
+
+
+def test_history_defaults_to_browser_localstorage(client: TestClient):
+    resp = client.get("/api/history")
+    assert resp.status_code == 200
+    assert resp.json() == {"items": [], "storage": "local"}
+
+
+def test_ytdlp_version_comparison():
+    assert is_newer_version("2026.12.6", "2026.12.06") is False
+    assert is_newer_version("2026.12.06", "2026.12.6") is False
+    assert is_newer_version("2026.12.10", "2026.12.06") is True
+    assert is_newer_version("2027.1.1", "2026.12.06") is True
