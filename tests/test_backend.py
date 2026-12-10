@@ -25,9 +25,11 @@ from backend.security import _is_disallowed_ip, sanitize_filename, validate_publ
 from backend.services.downloader import (  # noqa: E402
     DownloadManager,
     _analyze_formats,
+    _base_ydl_opts,
     _friendly_ytdlp_error,
     _select_video_format,
     is_newer_version,
+    resolve_js_runtimes,
     validate_netscape_cookies,
 )
 
@@ -287,6 +289,22 @@ def test_info_endpoint_maps_youtube_bot_check_cleanly(client: TestClient):
     detail = resp.json()["detail"]
     assert "COOKIES_B64" in detail
     assert "--cookies-from-browser" not in detail
+
+
+def test_js_runtime_detection_and_format_error_distinction():
+    with patch("backend.services.downloader.shutil.which", side_effect=lambda name: f"/usr/bin/{name}" if name == "node" else None):
+        runtimes = resolve_js_runtimes()
+        opts = _base_ydl_opts()
+        assert "node" in runtimes
+        assert opts.get("js_runtimes", {}).get("node", {}).get("path") == "/usr/bin/node"
+
+    fmt_msg = _friendly_ytdlp_error(RuntimeError("ERROR: [youtube] abc: Requested format is not available"))
+    assert "unavailable or has been removed" not in fmt_msg.lower()
+    assert "js runtime" in fmt_msg.lower()
+
+    gone_msg = _friendly_ytdlp_error(RuntimeError("ERROR: [youtube] abc: Video unavailable"))
+    assert gone_msg == "This video is unavailable or has been removed."
+
 
 
 

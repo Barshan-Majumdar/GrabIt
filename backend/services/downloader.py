@@ -104,6 +104,23 @@ def resolve_ffmpeg_location() -> str | None:
     return str(Path(which).parent) if which else None
 
 
+def resolve_js_runtimes() -> dict[str, dict[str, str]]:
+    """Locate bundled ./bin/deno (Render) or system JS runtimes for yt-dlp EJS."""
+    runtimes: dict[str, dict[str, str]] = {}
+    for exe_name in ("deno", "deno.exe"):
+        bundled_deno = BASE_DIR / "bin" / exe_name
+        if bundled_deno.is_file():
+            runtimes["deno"] = {"path": str(bundled_deno)}
+            break
+    for runtime_name in ("deno", "node", "bun", "quickjs"):
+        if runtime_name in runtimes:
+            continue
+        found = shutil.which(runtime_name)
+        if found:
+            runtimes[runtime_name] = {"path": found}
+    return runtimes
+
+
 def _base_ydl_opts() -> dict[str, Any]:
     opts: dict[str, Any] = {
         "quiet": True,
@@ -119,6 +136,9 @@ def _base_ydl_opts() -> dict[str, Any]:
     ffmpeg_loc = resolve_ffmpeg_location()
     if ffmpeg_loc:
         opts["ffmpeg_location"] = ffmpeg_loc
+    js_runtimes = resolve_js_runtimes()
+    if js_runtimes:
+        opts["js_runtimes"] = js_runtimes
     # Pass cookies.txt only when present and non-empty; never log its path or content.
     if settings.COOKIES_PATH.is_file() and settings.COOKIES_PATH.stat().st_size > 0:
         opts["cookiefile"] = str(settings.COOKIES_PATH)
@@ -641,7 +661,16 @@ def _friendly_ytdlp_error(exc: Exception) -> str:
         return "This video is private or age-restricted. A valid cookies.txt (or COOKIES_B64 on Render) is required."
     if "unsupported url" in lower:
         return "This URL is not supported or does not contain downloadable media."
-    if "video unavailable" in lower or "not available" in lower:
+    if "requested format is not available" in lower or "no video formats found" in lower:
+        return (
+            "No compatible media stream was returned for this video. "
+            "If using cookies on Render, ensure yt-dlp-ejs and a JS runtime (deno/node) are available, or retry."
+        )
+    if (
+        "video unavailable" in lower
+        or "this video is not available" in lower
+        or "has been removed" in lower
+    ):
         return "This video is unavailable or has been removed."
     return msg or "Download failed due to an unexpected error."
 
