@@ -627,10 +627,18 @@ def _friendly_ytdlp_error(exc: Exception) -> str:
         )
     if "file is larger than max-filesize" in lower or "exceeds the" in lower:
         return msg
-    if "sign in to confirm" in lower or "login required" in lower or "cookies" in lower:
-        return "This video requires sign-in or cookies. Ask an admin to upload a valid cookies.txt."
+    if (
+        "sign in to confirm" in lower
+        or "not a bot" in lower
+        or "login required" in lower
+        or "cookies" in lower
+    ):
+        return (
+            "YouTube or this site is requesting sign-in cookies (common on cloud servers like Render). "
+            "Set a valid COOKIES_B64 env variable on Render or add data/cookies.txt locally."
+        )
     if "private video" in lower or "age-restricted" in lower:
-        return "This video is private or age-restricted. A valid cookies.txt may be required."
+        return "This video is private or age-restricted. A valid cookies.txt (or COOKIES_B64 on Render) is required."
     if "unsupported url" in lower:
         return "This URL is not supported or does not contain downloadable media."
     if "video unavailable" in lower or "not available" in lower:

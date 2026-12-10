@@ -14,7 +14,11 @@ from starlette.background import BackgroundTask
 from backend.config import settings
 from backend.db import get_user_history
 from backend.security import SlidingWindowRateLimiter, validate_public_url
-from backend.services.downloader import download_manager, extract_media_info
+from backend.services.downloader import (
+    _friendly_ytdlp_error,
+    download_manager,
+    extract_media_info,
+)
 
 router = APIRouter(prefix="/api", tags=["downloads"])
 user_action_limiter = SlidingWindowRateLimiter(
@@ -82,7 +86,7 @@ async def get_info(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Could not fetch media info: {exc}",
+            detail=_friendly_ytdlp_error(exc),
         ) from exc
 
 

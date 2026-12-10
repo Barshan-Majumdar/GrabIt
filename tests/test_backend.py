@@ -275,3 +275,18 @@ def test_friendly_json_decode_error_and_single_fetch_job():
         mgr.delete_job_files(job.job_id)
 
 
+def test_info_endpoint_maps_youtube_bot_check_cleanly(client: TestClient):
+    bot_exc = RuntimeError(
+        "ERROR: [youtube] BayIxHJLFNo: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies"
+    )
+    with patch("backend.routes.download_routes.validate_public_url", return_value="https://www.youtube.com/watch?v=BayIxHJLFNo"), \
+         patch("backend.routes.download_routes.extract_media_info", side_effect=bot_exc):
+        resp = client.post("/api/info", json={"url": "https://www.youtube.com/watch?v=BayIxHJLFNo"})
+
+    assert resp.status_code == 422
+    detail = resp.json()["detail"]
+    assert "COOKIES_B64" in detail
+    assert "--cookies-from-browser" not in detail
+
+
+
